@@ -37,13 +37,38 @@ def test_critical_alerts_sound_on_silent():
 
 
 def test_parse_ignore_action_rejects_garbage():
-    assert channels.parse_ignore_action("HONEYPOT_IGNORE_192.168.1.9") == "192.168.1.9"
+    assert channels.parse_ignore_action("HONEYPOT_IGNORE_192.168.1.9") == ("192.168.1.9", "all")
+    assert channels.parse_ignore_action("HONEYPOT_IGNORE_SCANS_192.168.1.9") == ("192.168.1.9", "scans")
+    assert channels.parse_ignore_action("HONEYPOT_IGNORE_SCANS_nope") is None
     assert channels.parse_ignore_action("HONEYPOT_IGNORE_not-an-ip") is None
     assert channels.parse_ignore_action("SOME_OTHER_ACTION") is None
     assert channels.parse_ignore_action("") is None
 
 
 # ── ignore list ───────────────────────────────────────────────────────────────
+
+def test_scan_ignore_still_reports_connections(tmp_path):
+    path = tmp_path / "ignored.json"
+    IgnoreList(path).add("192.168.1.9", "scans")
+    ig = IgnoreList(path)
+    assert ig.ignores("192.168.1.9", "discovery") and ig.ignores("192.168.1.9", "lookup")
+    assert not ig.ignores("192.168.1.9", "connect") and not ig.ignores("192.168.1.9", "login")
+    ig.add("192.168.1.9")  # widening replaces the narrow entry
+    assert ig.ignores("192.168.1.9", "login") and not ig.scans
+    ig.remove("192.168.1.9")
+    assert not IgnoreList(path).ignores("192.168.1.9", "discovery")
+
+
+def test_ignore_list_reads_old_format(tmp_path):
+    path = tmp_path / "ignored.json"
+    path.write_text('["192.168.1.9"]')
+    assert IgnoreList(path).ignores("192.168.1.9", "login")
+
+
+def test_scan_alert_offers_scan_only_ignore():
+    data = channels.notification_data({"src_ip": "192.168.1.9", "kind": "discovery"})
+    assert data["actions"] == [{"action": "HONEYPOT_IGNORE_SCANS_192.168.1.9", "title": "Ignore its scans"}]
+
 
 def test_ignore_list_persists(tmp_path):
     path = tmp_path / "ignored.json"

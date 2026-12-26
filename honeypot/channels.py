@@ -5,6 +5,7 @@ import ipaddress
 from ha_api import HAClient
 
 IGNORE_ACTION = "HONEYPOT_IGNORE_"
+IGNORE_SCANS_ACTION = "HONEYPOT_IGNORE_SCANS_"
 
 
 def notify_service(target: str) -> str:
@@ -36,19 +37,22 @@ def notification_data(payload: dict, critical: bool = False) -> dict:
         ipaddress.ip_address(ip)
     except (TypeError, ValueError):
         return data
-    data["actions"] = [{"action": f"{IGNORE_ACTION}{ip}", "title": "Ignore this device"}]
+    if payload.get("kind") == "discovery":  # keep alerting if it goes on to connect
+        data["actions"] = [{"action": f"{IGNORE_SCANS_ACTION}{ip}", "title": "Ignore its scans"}]
+    else:
+        data["actions"] = [{"action": f"{IGNORE_ACTION}{ip}", "title": "Ignore this device"}]
     return data
 
 
-def parse_ignore_action(action: str) -> str | None:
-    """IP from an 'Ignore this device' action, or None for any other action."""
-    if not action or not action.startswith(IGNORE_ACTION):
-        return None
-    ip = action[len(IGNORE_ACTION):]
-    try:
-        return str(ipaddress.ip_address(ip))
-    except ValueError:
-        return None
+def parse_ignore_action(action: str) -> tuple[str, str] | None:
+    """(IP, scope) from an ignore button, or None for any other action."""
+    for prefix, scope in ((IGNORE_SCANS_ACTION, "scans"), (IGNORE_ACTION, "all")):
+        if action and action.startswith(prefix):
+            try:
+                return str(ipaddress.ip_address(action[len(prefix):])), scope
+            except ValueError:
+                return None
+    return None
 
 
 def notify_channel(ha: HAClient, target: str, critical: bool = False):

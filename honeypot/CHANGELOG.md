@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0
+
+- **Ignore only scans:** scan alerts now offer *Ignore its scans*, which silences ARP sweeps, lookups and pings from that device but still alerts if it connects or tries to log in. Handy for phones and mesh routers. The panel also keeps *Ignore* for everything.
+- Devices you already ignored stay fully ignored. To narrow one, tap *Un-ignore* in the panel and choose *Ignore its scans* on its alert.
+
 ## 1.5.0
 
 - **Much better scan detection:** the honeypot now watches every ARP broadcast on the LAN and alerts when one device asks for many addresses within seconds, the signature of a network sweep. Ordinary devices never do that.

@@ -187,6 +187,11 @@ async function loadAlerts() {
       const actions = el('div', 'actions');
       const btn = el('button', null, `Ignore ${a.src_ip}`);
       btn.onclick = () => setIgnored(a.src_ip, true);
+      if (a.kind === 'discovery') {
+        const scans = el('button', null, 'Ignore its scans');
+        scans.onclick = () => setIgnored(a.src_ip, true, 'scans');
+        actions.append(scans);
+      }
       actions.append(btn);
       card.append(actions);
     }
@@ -199,23 +204,25 @@ async function loadAlerts() {
   }));
 }
 
-async function setIgnored(ip, ignore) {
+async function setIgnored(ip, ignore, scope = 'all') {
   await fetch('api/ignored', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                               body: JSON.stringify({ ip, ignore }) });
+                               body: JSON.stringify({ ip, ignore, scope }) });
   loadIgnored();
 }
 
 async function loadIgnored() {
   const d = await fetch('api/ignored').then(r => r.json());
   const box = document.getElementById('ignored');
-  const chips = d.ignored.map(ip => {
-    const c = el('span', 'chip', ip);
+  const entries = d.ignored.map(ip => [ip, ip])
+    .concat(d.ignored_scans.map(ip => [ip, `${ip} (scans only)`]));
+  const chips = entries.map(([ip, label]) => {
+    const c = el('span', 'chip', label);
     const b = el('button', null, 'Un-ignore');
     b.onclick = () => setIgnored(ip, false);
     c.append(b);
     return c;
   }).concat(d.options.map(ip => el('span', 'chip', `${ip} (add-on option)`)));
-  box.replaceChildren(...(chips.length ? chips : [el('span', 'muted', 'None. Tap "Ignore this device" on a notification, or Ignore on an alert above.')]));
+  box.replaceChildren(...(chips.length ? chips : [el('span', 'muted', 'None. Tap the ignore button on a notification or on an alert above.')]));
 }
 
 document.getElementById('test').onclick = async () => {

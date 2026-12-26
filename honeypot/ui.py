@@ -47,16 +47,16 @@ def make_app(store: EventStore, notifier: Notifier, status: dict,
 
     async def api_ignored(request: web.Request) -> web.Response:
         if ignore is None:
-            return web.json_response({"options": [], "ignored": []})
+            return web.json_response({"options": [], "ignored": [], "ignored_scans": []})
         if request.method == "POST":
             body = await request.json()
             try:
                 if body.get("ignore", True):
-                    ignore.add(body["ip"])
+                    ignore.add(body["ip"], body.get("scope", "all"))
                 else:
                     ignore.remove(body["ip"])
             except (KeyError, ValueError):
-                return web.json_response({"error": "invalid ip"}, status=400)
+                return web.json_response({"error": "invalid ip or scope"}, status=400)
         return web.json_response(ignore.as_dict())
 
     async def api_alerts(request: web.Request) -> web.Response:

@@ -106,13 +106,13 @@ async def main() -> None:
     ignore = IgnoreList(DATA_DIR / "ignored.json", cfg["ignore_ips"])
 
     async def on_notification_action(data: dict) -> None:
-        ip = channels.parse_ignore_action(data.get("action", ""))
-        if ip:
-            ignore.add(ip)
+        parsed = channels.parse_ignore_action(data.get("action", ""))
+        if parsed:
+            ignore.add(*parsed)
 
     def report(service: str, peer, kind: str, **fields) -> None:
         ip, port = (peer[0], peer[1]) if peer else ("?", 0)
-        if ip in ignore:
+        if ignore.ignores(ip, kind):
             return
         event = store.add({"service": service, "kind": kind, "src_ip": ip, "src_port": port, **fields})
         if kind == "lookup":  # weak signal: logged for the panel, no alert

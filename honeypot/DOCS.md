@@ -30,7 +30,7 @@ In the add-on's **Configuration** tab, add your phone to **Notify targets**, e.g
 
 Turn on **Critical alerts** to make alerts sound even when the phone is on silent or Do Not Disturb. iOS asks once to allow critical alerts for the Home Assistant app. Each alert also stays in HA's notification bell until you dismiss it (option **Show in HA notifications**).
 
-Alerts open the Honeypot panel when tapped, break through Focus on iPhone (turn on **Settings → Notifications → Home Assistant → Time Sensitive Notifications**), and have an **Ignore this device** button for false alarms, such as your own network scanner.
+Alerts open the Honeypot panel when tapped, break through Focus on iPhone (turn on **Settings → Notifications → Home Assistant → Time Sensitive Notifications**), and have an ignore button for false alarms. On scan alerts it is **Ignore its scans**: ARP sweeps, lookups and pings from that device are dropped, but connections and logins still alert (good for phones and mesh routers). On other alerts it is **Ignore this device**, which drops everything from it. The panel offers both, and **Un-ignore**. Ignoring is by IP address, so a device that gets a new address alerts again.
 
 ### 2. Start and test
 
